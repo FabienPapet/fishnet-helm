@@ -39,11 +39,25 @@ resources:
     cpu: "7"
     memory: 1512Mi
 
+# Deployment update strategy.
+#
+# Recreate is the default because a fishnet worker reserves a whole set of CPUs
+# (see `resources` below), so a rolling update would need a second node's worth
+# of free CPU to schedule the surge pod. At replicaCount 1 the 25%/25% rolling
+# defaults resolve to maxSurge 1 / maxUnavailable 0, which stalls the rollout
+# indefinitely on a node sized for one worker.
+#
+# fishnet is a stateless batch worker and Lichess reassigns unfinished batches,
+# so the brief gap costs nothing. Set RollingUpdate explicitly if you run
+# several replicas and have spare capacity:
+#
+#   strategy:
+#     type: RollingUpdate
+#     rollingUpdate:
+#       maxSurge: 25%
+#       maxUnavailable: 25%
 strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxSurge: 25%
-    maxUnavailable: 25%
+  type: Recreate
 
 # Extra environment variables to inject into the container
 extraEnv: []
