@@ -26,10 +26,46 @@ deploymentAnnotations: {}
 podAnnotations: {}
 podLabels: {}
 
-# Pod-level security context
-podSecurityContext: {}
-# Container-level security context
-securityContext: {}
+# fishnet needs no Kubernetes API access.
+automountServiceAccountToken: false
+
+# Pod-level security context.
+# The upstream image ships no USER directive, so it would otherwise run as root.
+# fishnet needs no privileges: it makes outbound HTTPS calls and runs Stockfish.
+#
+# Helm merges these maps rather than replacing them, so a partial override keeps
+# the remaining defaults. To run as root you must disable runAsNonRoot as well,
+# otherwise the kubelet rejects the container:
+#
+#   podSecurityContext:
+#     runAsUser: 0
+#     runAsNonRoot: false
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+# Container-level security context.
+# readOnlyRootFilesystem requires the writable /tmp below: fishnet extracts the
+# bundled Stockfish binaries into $TMPDIR at startup and executes them from there.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Writable /tmp for the extracted Stockfish binaries. Required whenever
+# securityContext.readOnlyRootFilesystem is true.
+#
+# Deliberately disk-backed rather than medium: Memory, because a memory-backed
+# emptyDir counts against the container memory limit and the binaries are large
+# enough to matter against the 1512Mi default.
+tmpVolume:
+  enabled: true
+  sizeLimit: 256Mi
 
 resources:
   limits:
