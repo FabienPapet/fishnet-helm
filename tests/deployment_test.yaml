@@ -69,6 +69,33 @@ tests:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 1512Mi
 
+  # Regression: the gate used to test serviceAccount.name, so a generated
+  # ServiceAccount was created but never referenced and the pod ran as "default".
+  - it: references a generated ServiceAccount when create is true and no name is set
+    set:
+      key.value: dummy
+      serviceAccount.create: true
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-fishnet
+
+  - it: references an explicitly named ServiceAccount without creating one
+    set:
+      key.value: dummy
+      serviceAccount.name: custom-sa
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: custom-sa
+
+  - it: omits serviceAccountName when neither create nor name is set
+    set:
+      key.value: dummy
+    asserts:
+      - isNull:
+          path: spec.template.spec.serviceAccountName
+
   - it: honours replicaCount and extraEnv
     set:
       key.value: dummy
