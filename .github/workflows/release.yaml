@@ -35,8 +35,11 @@ jobs:
       - name: helm lint
         run: helm lint .
 
+      # Only --version is derived from the tag. appVersion is deliberately left as
+      # authored in Chart.yaml: it is the fishnet image tag, not the chart version,
+      # and overriding it here would make the default image reference unpullable.
       - name: Package chart
-        run: helm package . --version "${{ steps.ver.outputs.version }}" --app-version "${{ steps.ver.outputs.version }}"
+        run: helm package . --version "${{ steps.ver.outputs.version }}"
 
       - name: Login to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin

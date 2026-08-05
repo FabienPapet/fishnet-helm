@@ -58,7 +58,9 @@ else
 fi
 
 if [[ "$LOCAL_PACKAGE" == "1" ]]; then
-  run helm package . --version "$VERSION" --app-version "$VERSION"
+  # Only --version comes from Chart.yaml's version. appVersion stays as authored:
+  # it names the fishnet image tag, not the chart release.
+  run helm package . --version "$VERSION"
   echo "Built fishnet-${VERSION}.tgz locally (not pushed)."
 fi
 
