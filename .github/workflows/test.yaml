@@ -38,3 +38,5 @@ jobs:
             | kubeconform -strict -summary -ignore-missing-schemas
           helm template t . --set key.existingSecret=fishnet \
             | kubeconform -strict -summary -ignore-missing-schemas
+          helm template t . --set key.value=ci-dummy-key --set serviceAccount.create=true \
+            | kubeconform -strict -summary -ignore-missing-schemas
