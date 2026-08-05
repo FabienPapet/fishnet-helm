@@ -96,6 +96,37 @@ tests:
       - isNull:
           path: spec.template.spec.serviceAccountName
 
+  # A rolling update needs a second worker's worth of free CPU to schedule the
+  # surge pod, which stalls on a node sized for one worker.
+  - it: defaults to the Recreate strategy
+    set:
+      key.value: dummy
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - isNull:
+          path: spec.strategy.rollingUpdate
+
+  - it: still allows an explicit RollingUpdate strategy
+    set:
+      key.value: dummy
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: RollingUpdate
+      - equal:
+          path: spec.strategy.rollingUpdate.maxSurge
+          value: 1
+      - equal:
+          path: spec.strategy.rollingUpdate.maxUnavailable
+          value: 0
+
   - it: honours replicaCount and extraEnv
     set:
       key.value: dummy
