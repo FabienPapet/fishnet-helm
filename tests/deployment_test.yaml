@@ -1,8 +1,11 @@
 suite: deployment
 templates:
   - templates/deployment.yaml
+  # Rendered so deployment.yaml can include it for the checksum annotation.
+  - templates/secret.yaml
 tests:
   - it: renders a Deployment with chart name
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -13,6 +16,7 @@ tests:
           value: RELEASE-NAME-fishnet
 
   - it: uses default image and pull policy
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -24,6 +28,7 @@ tests:
           value: Always
 
   - it: respects image.tag override
+    template: templates/deployment.yaml
     set:
       key.value: dummy
       image.tag: "2.9.0"
@@ -33,6 +38,7 @@ tests:
           value: niklasf/fishnet:2.9.0
 
   - it: injects KEY from the chart-managed secret by default
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -47,6 +53,7 @@ tests:
           value: KEY
 
   - it: references an existing secret when configured
+    template: templates/deployment.yaml
     set:
       key.existingSecret: my-secret
       key.secretKey: MYKEY
@@ -59,6 +66,7 @@ tests:
           value: MYKEY
 
   - it: sets default resource requests and limits
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -72,6 +80,7 @@ tests:
   # Regression: the gate used to test serviceAccount.name, so a generated
   # ServiceAccount was created but never referenced and the pod ran as "default".
   - it: references a generated ServiceAccount when create is true and no name is set
+    template: templates/deployment.yaml
     set:
       key.value: dummy
       serviceAccount.create: true
@@ -81,6 +90,7 @@ tests:
           value: RELEASE-NAME-fishnet
 
   - it: references an explicitly named ServiceAccount without creating one
+    template: templates/deployment.yaml
     set:
       key.value: dummy
       serviceAccount.name: custom-sa
@@ -90,6 +100,7 @@ tests:
           value: custom-sa
 
   - it: omits serviceAccountName when neither create nor name is set
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -99,6 +110,7 @@ tests:
   # A rolling update needs a second worker's worth of free CPU to schedule the
   # surge pod, which stalls on a node sized for one worker.
   - it: defaults to the Recreate strategy
+    template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
@@ -109,6 +121,7 @@ tests:
           path: spec.strategy.rollingUpdate
 
   - it: still allows an explicit RollingUpdate strategy
+    template: templates/deployment.yaml
     set:
       key.value: dummy
       strategy:
@@ -127,7 +140,52 @@ tests:
           path: spec.strategy.rollingUpdate.maxUnavailable
           value: 0
 
+  - it: annotates the pod with the chart-managed secret checksum
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+    asserts:
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/secret"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: omits the checksum when an existing secret is used
+    template: templates/deployment.yaml
+    set:
+      key.existingSecret: my-secret
+    asserts:
+      - isNull:
+          path: spec.template.metadata.annotations
+
+  - it: renders podAnnotations alongside the checksum
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      podAnnotations:
+        prometheus.io/scrape: "false"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/scrape"]
+          value: "false"
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/secret"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: renders podAnnotations without a checksum when an existing secret is used
+    template: templates/deployment.yaml
+    set:
+      key.existingSecret: my-secret
+      podAnnotations:
+        prometheus.io/scrape: "false"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["prometheus.io/scrape"]
+          value: "false"
+      - isNull:
+          path: spec.template.metadata.annotations["checksum/secret"]
+
   - it: honours replicaCount and extraEnv
+    template: templates/deployment.yaml
     set:
       key.value: dummy
       replicaCount: 3

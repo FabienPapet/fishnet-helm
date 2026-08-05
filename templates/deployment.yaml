@@ -24,9 +24,16 @@ spec:
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- with .Values.podAnnotations }}
+      {{- if or .Values.podAnnotations (not .Values.key.existingSecret) }}
       annotations:
+        {{- if not .Values.key.existingSecret }}
+        {{- /* Roll the pods when the chart-managed Secret changes, so rotating
+               key.value takes effect instead of leaving workers on the old key. */}}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
     spec:
       {{- with .Values.imagePullSecrets }}
