@@ -43,6 +43,10 @@ helm install fishnet ./fishnet-helm --set key.existingSecret=fishnet
 
 You must set either `key.value` or `key.existingSecret`; otherwise install fails fast.
 
+Values are validated against `values.schema.json`: known blocks (`image`, `key`,
+`strategy`, `serviceAccount`) reject typos and invalid enums at install time.
+The top level is permissive so adding new values never breaks existing installs.
+
 ## Resources
 
 fishnet is CPU-bound. The defaults request 7 CPUs per pod, matching a dedicated
