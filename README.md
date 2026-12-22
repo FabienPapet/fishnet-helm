@@ -53,3 +53,7 @@ node. Tune `resources` and `replicaCount` to your cluster.
 ```sh
 helm uninstall fishnet
 ```
+
+## License
+
+[MIT](LICENSE)
