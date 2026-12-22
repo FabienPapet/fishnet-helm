@@ -15,17 +15,17 @@ tests:
           path: metadata.name
           value: RELEASE-NAME-fishnet
 
-  - it: uses default image and pull policy
+  - it: uses the pinned default image and IfNotPresent pull policy
     template: templates/deployment.yaml
     set:
       key.value: dummy
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: niklasf/fishnet:latest
+          value: niklasf/fishnet:2.15.1
       - equal:
           path: spec.template.spec.containers[0].imagePullPolicy
-          value: Always
+          value: IfNotPresent
 
   - it: respects image.tag override
     template: templates/deployment.yaml
