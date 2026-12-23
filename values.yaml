@@ -2,8 +2,12 @@ replicaCount: 1
 
 image:
   repository: niklasf/fishnet
-  pullPolicy: Always
+  # IfNotPresent is the sane default now that the tag is pinned: pulling on every
+  # pod start only adds latency. Keep Always only if you track a mutable tag.
+  pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
+  # Pinned to a concrete fishnet release for reproducible deployments and
+  # reliable rollbacks; bump it deliberately when upgrading fishnet.
   tag: ""
 
 imagePullSecrets: []

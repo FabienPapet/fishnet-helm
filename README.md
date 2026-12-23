@@ -30,8 +30,8 @@ helm install fishnet ./fishnet-helm --set key.existingSecret=fishnet
 | --- | --- | --- |
 | `replicaCount` | `1` | Number of fishnet worker pods. |
 | `image.repository` | `niklasf/fishnet` | Image repository. |
-| `image.tag` | `""` | Image tag. Defaults to chart `appVersion` (`latest`). |
-| `image.pullPolicy` | `Always` | Image pull policy. |
+| `image.tag` | `""` | Image tag. Defaults to chart `appVersion` (`2.15.1`), pinned for reproducible deployments. |
+| `image.pullPolicy` | `IfNotPresent` | Image pull policy. |
 | `key.value` | `""` | Inline fishnet key, rendered into a chart-managed Secret. |
 | `key.existingSecret` | `""` | Name of an existing Secret holding the key. Takes precedence over `key.value`. |
 | `key.secretKey` | `KEY` | Key within the Secret holding the fishnet key. |

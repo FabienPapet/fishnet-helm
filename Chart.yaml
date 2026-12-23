@@ -3,7 +3,7 @@ name: fishnet
 description: A Helm chart to deploy the fishnet distributed Stockfish analysis client for lichess.org
 type: application
 version: 0.1.0
-appVersion: "latest"
+appVersion: "2.15.1"
 home: https://github.com/niklasf/fishnet
 sources:
   - https://github.com/niklasf/fishnet
