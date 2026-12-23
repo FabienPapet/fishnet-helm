@@ -13,7 +13,7 @@ spec:
     # cluster. Bump deliberately when upgrading (or point at an OCI chart
     # instead — see the chart README).
     repoURL: https://github.com/FabienPapet/fishnet-helm.git
-    targetRevision: v0.1.0
+    targetRevision: v0.2.0
     path: .
     helm:
       parameters:
