@@ -87,3 +87,7 @@ strategy:
 ```sh
 helm uninstall fishnet
 ```
+
+## License
+
+[MIT](LICENSE)
