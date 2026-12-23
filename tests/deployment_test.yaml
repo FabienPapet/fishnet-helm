@@ -184,6 +184,116 @@ tests:
       - isNull:
           path: spec.template.metadata.annotations["checksum/secret"]
 
+  - it: runs unprivileged by default
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value:
+            - ALL
+
+  - it: does not mount a ServiceAccount token by default
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  # readOnlyRootFilesystem is only survivable because fishnet extracts and
+  # executes the bundled Stockfish binaries under $TMPDIR.
+  - it: mounts a writable /tmp by default
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: tmp
+            mountPath: /tmp
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tmp
+            emptyDir:
+              sizeLimit: 256Mi
+
+  - it: renders a bare emptyDir when no sizeLimit is set
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      tmpVolume.sizeLimit: null
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tmp
+            emptyDir: {}
+
+  - it: drops the /tmp volume when disabled
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      tmpVolume.enabled: false
+    asserts:
+      - isNull:
+          path: spec.template.spec.volumes
+      - isNull:
+          path: spec.template.spec.containers[0].volumeMounts
+
+  - it: allows the security contexts to be overridden
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      securityContext:
+        readOnlyRootFilesystem: false
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: false
+      # Helm merges maps, so the other hardening defaults survive a partial override.
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+
+  # Because values merge rather than replace, runAsUser alone is not enough to
+  # run as root: runAsNonRoot must be turned off explicitly or the kubelet
+  # refuses the container with "container has runAsNonRoot and image will run as
+  # root".
+  - it: requires runAsNonRoot to be disabled explicitly to run as root
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      podSecurityContext:
+        runAsUser: 0
+        runAsNonRoot: false
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 0
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: false
+
   - it: honours replicaCount and extraEnv
     template: templates/deployment.yaml
     set:
