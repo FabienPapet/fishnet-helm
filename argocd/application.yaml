@@ -8,8 +8,12 @@ metadata:
 spec:
   project: default
   source:
+    # Pin targetRevision to a released chart tag, not main: tracking a moving
+    # branch with automated sync means every push to main deploys to the
+    # cluster. Bump deliberately when upgrading (or point at an OCI chart
+    # instead — see the chart README).
     repoURL: https://github.com/FabienPapet/fishnet-helm.git
-    targetRevision: main
+    targetRevision: v0.1.0
     path: .
     helm:
       parameters:
