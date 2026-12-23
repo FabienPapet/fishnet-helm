@@ -201,3 +201,47 @@ tests:
           content:
             name: FOO
             value: bar
+
+  - it: omits volumes when shm is disabled (the default)
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+    asserts:
+      - isNull:
+          path: spec.template.spec.volumes
+
+  # Since fishnet 2.12 the Stockfish NNUE weights live in shared memory; the
+  # Kubernetes default /dev/shm cap of 64Mi is below the recommended 256m.
+  - it: mounts a memory-backed /dev/shm when shm is enabled
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      shm.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: shm
+            emptyDir:
+              medium: Memory
+              sizeLimit: 256Mi
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: shm
+            mountPath: /dev/shm
+
+  - it: honours a custom shm sizeLimit
+    template: templates/deployment.yaml
+    set:
+      key.value: dummy
+      shm.enabled: true
+      shm.sizeLimit: 512Mi
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: shm
+            emptyDir:
+              medium: Memory
+              sizeLimit: 512Mi

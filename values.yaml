@@ -35,6 +35,23 @@ podSecurityContext: {}
 # Container-level security context
 securityContext: {}
 
+# Shared memory for the Stockfish NNUE weights.
+#
+# Since fishnet 2.12 the engine keeps NNUE weights in shared memory, which
+# brings significant performance gains for most clients. Kubernetes caps each
+# container's /dev/shm at 64Mi by default; upstream recommends 256m. Enable to
+# mount a memory-backed emptyDir at /dev/shm:
+#
+#   shm:
+#     enabled: true
+#     sizeLimit: 256Mi
+#
+# A memory-backed emptyDir counts against the container memory limit, so budget
+# sizeLimit on top of resources.limits.memory.
+shm:
+  enabled: false
+  sizeLimit: 256Mi
+
 resources:
   limits:
     cpu: "7"

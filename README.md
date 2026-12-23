@@ -50,6 +50,7 @@ its content, so `helm upgrade` alone will not roll the pods.
 | `key.secretKey` | `KEY` | Key within the Secret holding the fishnet key. |
 | `resources` | `7` CPU / `1512Mi` mem (limits = requests) | Pod resource requests/limits. |
 | `strategy` | `Recreate` | Deployment update strategy. See [Update strategy](#update-strategy). |
+| `shm.enabled` / `shm.sizeLimit` | `false` / `256Mi` | Mount a memory-backed emptyDir at `/dev/shm` (see [Shared memory](#shared-memory)). |
 | `extraEnv` | `[]` | Extra environment variables. Avoid a `KEY` entry here: it would collide with the chart-managed one. |
 | `nodeSelector` / `tolerations` / `affinity` | `{}` / `[]` / `{}` | Scheduling controls. |
 | `serviceAccount.create` | `false` | Create a ServiceAccount. |
@@ -86,6 +87,19 @@ strategy:
     maxUnavailable: 25%
 ```
 
+## Shared memory
+
+Since fishnet 2.12 the Stockfish NNUE weights are kept in shared memory, which
+significantly improves performance for most clients. Kubernetes gives each
+container only 64Mi of `/dev/shm` by default, below the 256m upstream recommends.
+Enable the memory-backed mount when running fishnet ≥ 2.12:
+
+```sh
+helm install fishnet ./fishnet-helm --set key.value=YOUR_KEY --set shm.enabled=true
+```
+
+A memory-backed emptyDir counts against the container memory limit, so budget
+`shm.sizeLimit` on top of `resources.limits.memory`.
 ## Uninstall
 
 ```sh
